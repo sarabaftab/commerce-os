@@ -18,6 +18,7 @@ import {
   TableRow,
 } from "@/ui/components/ui/table";
 
+import { CustomerSourceLabel } from "./customer-source-label";
 import { CustomerLifecycleBadge, CustomerTypeBadge } from "./customer-type-badge";
 
 type CustomerProfileViewProps = {
@@ -42,7 +43,9 @@ export function CustomerProfileView({ profile }: CustomerProfileViewProps) {
             <p className="text-base font-semibold">{profile.displayName ?? "—"}</p>
             <p className="text-muted-foreground">{profile.phoneDisplay || "No phone"}</p>
             <p className="text-muted-foreground">{profile.email ?? "No email"}</p>
-            <p className="text-muted-foreground">Source: {profile.sourceLabel}</p>
+            <p className="text-muted-foreground">
+              <CustomerSourceLabel label={profile.sourceLabel} prefix="Source: " />
+            </p>
             {profile.telegramLinked ? (
               <Badge variant="secondary" className="mt-2 rounded-full">
                 Telegram connected

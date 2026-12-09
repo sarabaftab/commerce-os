@@ -12,8 +12,11 @@ vi.mock("@/shared/db/prisma", () => ({
 }));
 
 import {
+  CUSTOMER_SOURCE_UNTRACKED_LABEL,
+  CUSTOMER_SOURCE_UNTRACKED_TOOLTIP,
   customerSourceKindLabel,
   customerSourceLabel,
+  isUntrackedCustomerSourceLabel,
   parseTelegramStartParam,
 } from "@/modules/customers/source";
 import {
@@ -59,17 +62,26 @@ describe("parseTelegramStartParam", () => {
 });
 
 describe("customer source labels", () => {
-  it("shows Unknown when nothing was recorded", () => {
-    expect(customerSourceLabel(null, null)).toBe("Unknown");
-    expect(customerSourceLabel(undefined, undefined)).toBe("Unknown");
-    expect(customerSourceKindLabel(null)).toBe("Unknown");
+  it("shows Direct / Untracked when nothing was recorded", () => {
+    expect(customerSourceLabel(null, null)).toBe(CUSTOMER_SOURCE_UNTRACKED_LABEL);
+    expect(customerSourceLabel(undefined, undefined)).toBe(
+      CUSTOMER_SOURCE_UNTRACKED_LABEL,
+    );
+    expect(customerSourceKindLabel(null)).toBe(CUSTOMER_SOURCE_UNTRACKED_LABEL);
+    expect(isUntrackedCustomerSourceLabel(CUSTOMER_SOURCE_UNTRACKED_LABEL)).toBe(
+      true,
+    );
+    expect(CUSTOMER_SOURCE_UNTRACKED_TOOLTIP).toMatch(/acquisition tracking parameter/i);
   });
 
   it("labels known kinds without guessing unrecognized values", () => {
     expect(customerSourceLabel("telegram_campaign", "summer_sale")).toBe(
       "Telegram · summer_sale",
     );
-    expect(customerSourceLabel("not_a_kind", "x")).toBe("Unknown");
+    expect(customerSourceLabel("marketing", "facebook_test")).toBe(
+      "Marketing · facebook_test",
+    );
+    expect(customerSourceLabel("not_a_kind", "x")).toBe(CUSTOMER_SOURCE_UNTRACKED_LABEL);
   });
 });
 
@@ -111,7 +123,7 @@ describe("recordFirstTouchCustomerSource", () => {
     expect(updateMany).not.toHaveBeenCalled();
   });
 
-  it("does not write an invalid param, so a known source cannot become Unknown", async () => {
+  it("does not write an invalid param, so a known source cannot become untracked", async () => {
     const wrote = await recordFirstTouchCustomerSource({
       tenantId: "tenant-a",
       customerId: "cust-1",
@@ -153,7 +165,7 @@ describe("summarizeCustomerSources", () => {
       _count: { _all: true },
     });
     expect(summary.map((row) => `${row.label}:${row.count}`)).toEqual([
-      "Unknown:4",
+      "Direct / Untracked:4",
       "Telegram:2",
     ]);
   });

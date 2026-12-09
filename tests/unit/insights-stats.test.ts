@@ -134,8 +134,8 @@ describe("getAdminInsightsSnapshot", () => {
     expect(snapshot.feedbackCount).toBe(2);
     expect(snapshot.averageRating).toBe(4.5);
     expect(snapshot.sources.map((row) => `${row.label}:${row.count}`)).toEqual([
+      "Direct / Untracked:1",
       "Telegram · launch:1",
-      "Unknown:1",
     ]);
     expect(snapshot.trend.some((point) => point.salesMinor === 4_000)).toBe(true);
     expect(

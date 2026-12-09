@@ -6,6 +6,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { CustomerSourceLabel } from "@/modules/customers/components/admin/customer-source-label";
 import {
   formatInsightsTrendAxisLabel,
   pickTrendLabelIndexes,
@@ -160,9 +161,10 @@ export function InsightsSections({ data }: InsightsSectionsProps) {
                         className="space-y-1"
                       >
                         <div className="flex items-center justify-between gap-2 text-sm">
-                          <span className="min-w-0 truncate" title={source.label}>
-                            {source.label}
-                          </span>
+                          <CustomerSourceLabel
+                            label={source.label}
+                            className="min-w-0 truncate"
+                          />
                           <span className="shrink-0 tabular-nums text-[color:var(--admin-ink-muted)]">
                             {source.count} · {pct}%
                           </span>

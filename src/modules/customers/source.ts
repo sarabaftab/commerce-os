@@ -55,14 +55,24 @@ export function parseTelegramStartParam(
   return { kind: "telegram_campaign", key: value };
 }
 
-/** Admin label. Missing or unrecognized data is Unknown — never guessed. */
+/** Presentation-only label for customers with no recorded acquisition param. */
+export const CUSTOMER_SOURCE_UNTRACKED_LABEL = "Direct / Untracked";
+
+/** Tooltip for Direct / Untracked rows in Admin Customers + Insights. */
+export const CUSTOMER_SOURCE_UNTRACKED_TOOLTIP =
+  "These customers arrived without a recorded acquisition tracking parameter.";
+
+/**
+ * Admin label. Missing or unrecognized attribution stays untracked — never guessed.
+ * Database `source_kind` / `source_key` values are unchanged.
+ */
 export function customerSourceLabel(
   kind: string | null | undefined,
   key: string | null | undefined,
 ): string {
   const safeKey = key?.trim();
   if (!safeKey) {
-    return "Unknown";
+    return CUSTOMER_SOURCE_UNTRACKED_LABEL;
   }
   if (kind === "referral") {
     return `Referral · ${safeKey}`;
@@ -73,7 +83,7 @@ export function customerSourceLabel(
   if (kind === "telegram_campaign") {
     return `Telegram · ${safeKey}`;
   }
-  return "Unknown";
+  return CUSTOMER_SOURCE_UNTRACKED_LABEL;
 }
 
 export function customerSourceKindLabel(kind: string | null | undefined): string {
@@ -86,5 +96,9 @@ export function customerSourceKindLabel(kind: string | null | undefined): string
   if (kind === "telegram_campaign") {
     return "Telegram";
   }
-  return "Unknown";
+  return CUSTOMER_SOURCE_UNTRACKED_LABEL;
+}
+
+export function isUntrackedCustomerSourceLabel(label: string): boolean {
+  return label === CUSTOMER_SOURCE_UNTRACKED_LABEL;
 }

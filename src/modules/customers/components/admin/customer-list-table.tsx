@@ -12,6 +12,7 @@ import {
   TableRow,
 } from "@/ui/components/ui/table";
 
+import { CustomerSourceLabel } from "./customer-source-label";
 import { CustomerLifecycleBadge } from "./customer-type-badge";
 
 type CustomerListTableProps = {
@@ -62,7 +63,7 @@ export function CustomerListTable({ customers }: CustomerListTableProps) {
                 <CustomerLifecycleBadge lifecycle={customer.lifecycle} />
               </TableCell>
               <TableCell className="text-sm text-muted-foreground">
-                {customer.sourceLabel}
+                <CustomerSourceLabel label={customer.sourceLabel} />
               </TableCell>
               <TableCell className="text-right tabular-nums">{customer.totalOrders}</TableCell>
               <TableCell className="text-right tabular-nums">

@@ -23,7 +23,7 @@ Customer Insights / Reporting & Insights for store administrators: a lightweight
 | **Average Order Value** | `Total Sales / eligible order count`. `null` / displayed as `—` when eligible count is 0. |
 | **New Customers** | Unique customers with a non-cancelled order in the window whose **first order of any status** has `placed_at >= window.from`. |
 | **Returning Customers** | Unique customers with a non-cancelled order in the window whose first order of any status is before `window.from`. |
-| **Customer Sources** | Unique customers with a non-cancelled order in the window, grouped by stored `customers.source_kind` + `source_key` (e.g. Marketing · facebook_test). Category prefixes are unchanged; campaign keys stay visible without a migration. First-touch attribution is not modified. |
+| **Customer Sources** | Unique customers with a non-cancelled order in the window, grouped by stored `customers.source_kind` + `source_key` (e.g. Marketing · facebook_test). Missing attribution displays as **Direct / Untracked** (presentation only). Category prefixes are unchanged; campaign keys stay visible without a migration. First-touch attribution is not modified. |
 | **Feedback** | `order_feedback` rows with `created_at` in the window: average `rating`, total count. |
 | **Sales trend** | Eligible sales totals bucketed by Asia/Phnom_Penh calendar day (or week starting Monday). Days/weeks with zero sales are included. |
 
@@ -54,7 +54,7 @@ Customer Insights / Reporting & Insights for store administrators: a lightweight
 
 ## 6. Customer source attribution interpretation
 
-Reuses Phase 2 Feature 1 first-touch fields (`source_kind` / `source_key`). Insights groups by both so admins can see which campaigns attracted ordering customers. Unknown = null kind/key. Period membership requires a non-cancelled order in range; each customer is counted once.
+Reuses Phase 2 Feature 1 first-touch fields (`source_kind` / `source_key`). Insights groups by both so admins can see which campaigns attracted ordering customers. Null kind/key is shown as Direct / Untracked in the UI only. Period membership requires a non-cancelled order in range; each customer is counted once.
 
 ## 7. Customer feedback reporting rules
 

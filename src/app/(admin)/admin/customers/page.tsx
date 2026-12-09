@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { CustomerListTable } from "@/modules/customers/components/admin/customer-list-table";
+import { CustomerSourceLabel } from "@/modules/customers/components/admin/customer-source-label";
 import { listCustomersForAdminTenant } from "@/modules/customers/services/customer-admin-service";
 import { summarizeCustomerSources } from "@/modules/customers/services/customer-source-service";
 import { requireAdminSession } from "@/shared/auth/admin-session";
@@ -40,8 +41,14 @@ export default async function AdminCustomersPage({ searchParams }: AdminCustomer
       />
 
       {sources.length > 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {sources.map((source) => `${source.label} ${source.count}`).join(" · ")}
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+          {sources.map((source, index) => (
+            <span key={`${source.label}-${index}`} className="inline-flex items-center gap-1">
+              {index > 0 ? <span aria-hidden="true">·</span> : null}
+              <CustomerSourceLabel label={source.label} />
+              <span className="tabular-nums">{source.count}</span>
+            </span>
+          ))}
         </p>
       ) : null}
 
