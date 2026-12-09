@@ -6,6 +6,11 @@ import {
   Users,
 } from "lucide-react";
 
+import {
+  formatInsightsTrendAxisLabel,
+  pickTrendLabelIndexes,
+  trendBarHeightPercent,
+} from "@/modules/orders/insights-trend-display";
 import type { AdminInsightsSnapshot } from "@/modules/orders/services/insights-stats-service";
 import { formatMoney } from "@/shared/money/money";
 import { cn } from "@/ui/lib/utils";
@@ -16,6 +21,8 @@ type InsightsSectionsProps = {
 
 export function InsightsSections({ data }: InsightsSectionsProps) {
   const maxTrend = Math.max(0, ...data.trend.map((point) => point.salesMinor));
+  const hasTrendSales = maxTrend > 0;
+  const labelIndexes = new Set(pickTrendLabelIndexes(data.trend.length));
 
   return (
     <div className="space-y-6">
@@ -76,31 +83,51 @@ export function InsightsSections({ data }: InsightsSectionsProps) {
             </p>
           </div>
           <div className="px-5 py-5">
-            {data.trend.length === 0 || maxTrend === 0 ? (
+            {data.trend.length === 0 || !hasTrendSales ? (
               <p className="py-8 text-center text-sm text-[color:var(--admin-ink-muted)]">
                 No eligible sales in this period.
               </p>
             ) : (
-              <div className="flex h-40 items-end gap-1.5 sm:gap-2">
-                {data.trend.map((point) => {
-                  const heightPct =
-                    maxTrend > 0 ? Math.max(4, (point.salesMinor / maxTrend) * 100) : 0;
-                  return (
-                    <div
-                      key={point.key}
-                      className="flex min-w-0 flex-1 flex-col items-center gap-1"
-                      title={`${point.label}: ${formatMoney(point.salesMinor, data.currency)}`}
-                    >
+              <div className="flex h-48 flex-col sm:h-52">
+                <div className="flex min-h-0 flex-1 items-stretch gap-1 sm:gap-1.5">
+                  {data.trend.map((point) => {
+                    const heightPct = trendBarHeightPercent(
+                      point.salesMinor,
+                      maxTrend,
+                    );
+                    const axisLabel = formatInsightsTrendAxisLabel(point.key);
+                    const amount = formatMoney(point.salesMinor, data.currency);
+                    const tip =
+                      data.window.trendGrain === "week"
+                        ? `Week of ${axisLabel}: ${amount}`
+                        : `${axisLabel}: ${amount}`;
+                    return (
                       <div
-                        className="w-full rounded-t-md bg-[color:var(--admin-primary)]/85"
-                        style={{ height: `${heightPct}%` }}
-                      />
-                      <span className="w-full truncate text-center text-[10px] text-[color:var(--admin-ink-muted)]">
-                        {point.key.slice(5)}
-                      </span>
+                        key={point.key}
+                        className="flex min-w-0 flex-1 flex-col justify-end"
+                        title={tip}
+                        aria-label={tip}
+                      >
+                        <div
+                          className="w-full rounded-t-md bg-[color:var(--admin-primary)]/85"
+                          style={{ height: `${heightPct}%` }}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="mt-2 flex gap-1 sm:gap-1.5">
+                  {data.trend.map((point, index) => (
+                    <div
+                      key={`${point.key}-label`}
+                      className="min-w-0 flex-1 text-center text-[10px] leading-tight text-[color:var(--admin-ink-muted)]"
+                    >
+                      {labelIndexes.has(index)
+                        ? formatInsightsTrendAxisLabel(point.key)
+                        : "\u00a0"}
                     </div>
-                  );
-                })}
+                  ))}
+                </div>
               </div>
             )}
           </div>
@@ -113,7 +140,7 @@ export function InsightsSections({ data }: InsightsSectionsProps) {
                 Customer sources
               </h2>
               <p className="mt-1 text-xs text-[color:var(--admin-ink-muted)]">
-                Unique customers with a non-cancelled order in range
+                Unique customers with a non-cancelled order in range (by campaign)
               </p>
             </div>
             <div className="px-5 py-4">
@@ -124,13 +151,19 @@ export function InsightsSections({ data }: InsightsSectionsProps) {
               ) : (
                 <ul className="space-y-3">
                   {data.sources.map((source) => {
-                    const total = data.sources.reduce((sum, row) => sum + row.count, 0) || 1;
+                    const total =
+                      data.sources.reduce((sum, row) => sum + row.count, 0) || 1;
                     const pct = Math.round((source.count / total) * 100);
                     return (
-                      <li key={source.label} className="space-y-1">
+                      <li
+                        key={`${source.kind ?? "unknown"}:${source.key ?? ""}`}
+                        className="space-y-1"
+                      >
                         <div className="flex items-center justify-between gap-2 text-sm">
-                          <span>{source.label}</span>
-                          <span className="tabular-nums text-[color:var(--admin-ink-muted)]">
+                          <span className="min-w-0 truncate" title={source.label}>
+                            {source.label}
+                          </span>
+                          <span className="shrink-0 tabular-nums text-[color:var(--admin-ink-muted)]">
                             {source.count} · {pct}%
                           </span>
                         </div>

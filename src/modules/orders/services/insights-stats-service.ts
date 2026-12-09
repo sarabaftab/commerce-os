@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 
 import {
-  customerSourceKindLabel,
+  customerSourceLabel,
   type CustomerSourceKind,
 } from "@/modules/customers/source";
 import { prisma } from "@/shared/db/prisma";
@@ -33,6 +33,8 @@ export const INSIGHTS_ABA_UNPAID_PROOF_STATUSES = [
 
 export type InsightsSourceBreakdown = {
   kind: CustomerSourceKind | null;
+  /** First-touch campaign/referral key when present. */
+  key: string | null;
   label: string;
   count: number;
 };
@@ -198,11 +200,16 @@ async function loadSourcesForPeriodCustomers(
   tenantId: string,
   placedAt: { gte: Date; lte: Date },
 ): Promise<InsightsSourceBreakdown[]> {
-  // Unique customers with a non-cancelled order in the window, grouped by stored first-touch source.
+  // Unique customers with a non-cancelled order in the window, grouped by
+  // first-touch kind + key so individual campaigns stay visible (no migration).
   const rows = await prisma.$queryRaw<
-    Array<{ source_kind: string | null; customer_count: bigint }>
+    Array<{
+      source_kind: string | null;
+      source_key: string | null;
+      customer_count: bigint;
+    }>
   >(Prisma.sql`
-    SELECT c.source_kind, COUNT(*)::bigint AS customer_count
+    SELECT c.source_kind, c.source_key, COUNT(*)::bigint AS customer_count
     FROM customers c
     WHERE c.tenant_id = ${tenantId}
       AND c.deleted_at IS NULL
@@ -215,13 +222,14 @@ async function loadSourcesForPeriodCustomers(
           AND o.placed_at <= ${placedAt.lte}
           AND o.status <> 'cancelled'
       )
-    GROUP BY c.source_kind
+    GROUP BY c.source_kind, c.source_key
   `);
 
   return rows
     .map((row) => ({
       kind: (row.source_kind as CustomerSourceKind | null) ?? null,
-      label: customerSourceKindLabel(row.source_kind),
+      key: row.source_key,
+      label: customerSourceLabel(row.source_kind, row.source_key),
       count: Number(row.customer_count),
     }))
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
@@ -257,18 +265,20 @@ function buildDailyTrend(
     cursor = new Date(cursor.getTime() + 24 * 60 * 60 * 1000);
   }
 
+  // Always accumulate eligible order totals (same filter as Total Sales).
+  // Do not drop buckets that the day-walk missed at window edges.
   for (const order of orders) {
     const key = cambodiaDateKey(order.placedAt);
-    if (buckets.has(key)) {
-      buckets.set(key, (buckets.get(key) ?? 0) + order.totalMinor);
-    }
+    buckets.set(key, (buckets.get(key) ?? 0) + order.totalMinor);
   }
 
-  return [...buckets.entries()].map(([key, salesMinor]) => ({
-    key,
-    label: key,
-    salesMinor,
-  }));
+  return [...buckets.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, salesMinor]) => ({
+      key,
+      label: key,
+      salesMinor,
+    }));
 }
 
 function buildWeeklyTrend(
